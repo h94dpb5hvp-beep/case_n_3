@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Case n°3 • Rangement Maquillage 3D</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0f131a;
+            --bg-panel: #181e29;
+            --printer-frame: #252d3d;
+            --printer-border: #38445c;
+            --accent-cyan: #00e5ff;
+            --accent-amber: #ff9f1c;
+            --accent-pink: #ff4d6d;
+            --accent-green: #2ec4b6;
+            --accent-gold: #ffd166;
+            --text-main: #f4f7fb;
+            --text-muted: #94a3b8;
+            --pla-white: #eef3f9;
+            --pla-shadow: #c7d2e0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 50% 20%, #1c2536 0%, var(--bg-dark) 80%);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            overflow-x: hidden;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(0, 229, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 229, 255, 0.04) 1px, transparent 1px);
+            background-size: 28px 28px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* NOTIFICATION POP EN HAUT */
+        .top-notification {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-150%);
+            width: calc(100% - 28px);
+            max-width: 440px;
+            background: rgba(24, 30, 41, 0.96);
+            backdrop-filter: blur(10px);
+            border: 2px solid var(--accent-green);
+            border-radius: 14px;
+            padding: 14px 16px;
+            box-shadow: 0 14px 35px rgba(0, 0, 0, 0.55), 0 0 20px rgba(46, 196, 182, 0.25);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .top-notification.show { transform: translateX(-50%) translateY(0); }
+
+        .notif-badge {
+            width: 42px; height: 42px; border-radius: 10px;
+            background: rgba(46, 196, 182, 0.18);
+            border: 1px solid var(--accent-green);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem; flex-shrink: 0;
+            animation: pulseGlow 1.5s infinite;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+
+        .notif-content { text-align: left; flex: 1; }
+        .notif-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.92rem; font-weight: 700;
+            color: var(--accent-green); margin-bottom: 2px;
+        }
+        .notif-sub { font-size: 0.8rem; color: var(--text-main); line-height: 1.35; }
+
+        /* CONTENEUR IMPRIMANTE */
+        .stage-container {
+            width: 100%; max-width: 420px;
+            display: flex; flex-direction: column; align-items: center;
+            z-index: 10; transition: opacity 0.45s ease, transform 0.45s ease;
+        }
+
+        .stage-container.faded-out {
+            opacity: 0; transform: scale(0.95); pointer-events: none;
+        }
+
+        .header-tag {
+            font-family: 'Space Grotesk', sans-serif; font-size: 0.72rem;
+            font-weight: 700; text-transform: uppercase; letter-spacing: 1.6px;
+            color: var(--accent-cyan); background: rgba(0, 229, 255, 0.1);
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            padding: 5px 12px; border-radius: 999px; margin-bottom: 10px;
+        }
+
+        .main-title {
+            font-family: 'Space Grotesk', sans-serif; font-size: 1.55rem;
+            font-weight: 700; text-align: center; margin-bottom: 6px;
+        }
+
+        .main-subtitle {
+            font-size: 0.85rem; color: var(--text-muted);
+            text-align: center; margin-bottom: 20px; min-height: 2.4em;
+        }
+
+        .printer-wrapper {
+            position: relative; width: 300px; margin: 0 auto 22px; user-select: none;
+        }
+
+        .spool-holder {
+            display: flex; flex-direction: column; align-items: center; margin-bottom: -2px;
+        }
+
+        .spool {
+            width: 86px; height: 22px;
+            background: linear-gradient(90deg, #1b2230, #2e384d, #1b2230);
+            border: 2px solid var(--printer-border); border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .spool-filament {
+            width: 68px; height: 12px;
+            background: repeating-linear-gradient(90deg, var(--pla-white), var(--pla-white) 3px, var(--pla-shadow) 3px, var(--pla-shadow) 6px);
+            border-radius: 3px;
+        }
+
+        .filament-tube {
+            width: 4px; height: 16px; background: var(--pla-white);
+            box-shadow: 0 0 8px rgba(238, 243, 249, 0.5);
+        }
+
+        .printer-body {
+            width: 100%; background: linear-gradient(180deg, #2a3346 0%, #1c2230 100%);
+            border: 3px solid var(--printer-border); border-radius: 16px;
+            padding: 14px; box-shadow: 0 22px 45px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.08);
+            position: relative;
+        }
+
+        .printer-top-bar {
+            display: flex; align-items: center; justify-content: space-between;
+            background: #121620; border: 1px solid #2e384d;
+            border-radius: 8px; padding: 7px 10px; margin-bottom: 12px;
+        }
+
+        .status-leds { display: flex; gap: 6px; }
+        .led {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: #3b465e; transition: all 0.3s;
+        }
+        .led.active-cyan { background: var(--accent-cyan); box-shadow: 0 0 8px var(--accent-cyan); }
+        .led.active-amber { background: var(--accent-amber); box-shadow: 0 0 8px var(--accent-amber); }
+        .led.active-green { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
+
+        .lcd-screen {
+            font-family: 'Space Grotesk', monospace; font-size: 0.72rem;
+            font-weight: 700; color: var(--accent-cyan); letter-spacing: 0.5px;
+        }
+
+        .print-chamber {
+            position: relative; width: 100%; height: 230px;
+            background: radial-gradient(circle at 50% 85%, #1d2638 0%, #0d1118 90%);
+            border: 2px solid #141923; border-radius: 10px; overflow: visible;
+        }
+
+        .chamber-inner-clip {
+            position: absolute; inset: 0; border-radius: 8px; overflow: hidden;
+        }
+
+        .chamber-light {
+            position: absolute; top: 0; left: 15%; right: 15%; height: 4px;
+            background: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 4px 25px rgba(0, 229, 255, 0.25); z-index: 2;
+        }
+
+        .print-chamber.printing .chamber-light {
+            background: var(--accent-cyan); box-shadow: 0 6px 35px rgba(0, 229, 255, 0.55);
+        }
+
+        .print-chamber.ready .chamber-light {
+            background: var(--accent-green); box-shadow: 0 6px 35px rgba(46, 196, 182, 0.65);
+        }
+
+        .z-rod {
+            position: absolute; top: 8px; bottom: 24px; width: 5px;
+            background: linear-gradient(90deg, #4b5563, #9ca3af, #4b5563);
+            border-radius: 2px; z-index: 1;
+        }
+        .z-rod.left { left: 16px; }
+        .z-rod.right { right: 16px; }
+
+        .gantry {
+            position: absolute; left: 12px; right: 12px; bottom: 138px; height: 10px;
+            background: linear-gradient(180deg, #475569, #1e293b);
+            border: 1px solid #64748b; border-radius: 4px; z-index: 4;
+            transition: bottom 0.3s ease;
+        }
+
+        .extruder-head {
+            position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+            width: 34px; height: 26px; background: #334155;
+            border: 2px solid #94a3b8; border-radius: 6px;
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        .extruder-fan {
+            width: 14px; height: 14px; border-radius: 50%;
+            border: 2px solid var(--accent-cyan); margin-top: 3px;
+        }
+
+        .nozzle-tip {
+            position: absolute; bottom: -9px; width: 0; height: 0;
+            border-left: 6px solid transparent; border-right: 6px solid transparent;
+            border-top: 9px solid var(--accent-amber);
+        }
+
+        .nozzle-glow {
+            position: absolute; bottom: -14px; width: 10px; height: 10px;
+            border-radius: 50%; background: #fff;
+            box-shadow: 0 0 10px #ff9f1c, 0 0 18px #ff4d6d; opacity: 0;
+        }
+
+        .print-chamber.printing .nozzle-glow {
+            opacity: 1; animation: flickerSpark 0.15s infinite alternate;
+        }
+
+        @keyframes flickerSpark {
+            from { transform: scale(0.8); opacity: 0.75; }
+            to { transform: scale(1.3); opacity: 1; }
+        }
+
+        .print-chamber.printing .extruder-head {
+            animation: nozzleSweep 0.65s ease-in-out infinite alternate;
+        }
+
+        @keyframes nozzleSweep {
+            0% { left: 26%; }
+            100% { left: 74%; }
+        }
+
+        .printed-object-slot {
+            position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
+            width: 125px; height: 115px; display: flex; align-items: flex-end;
+            justify-content: center; z-index: 3; overflow: hidden;
+        }
+
+        .object-reveal-mask {
+            width: 100%; height: 0%; overflow: hidden; display: flex;
+            align-items: flex-end; justify-content: center;
+            transition: height 0.2s linear, opacity 0.35s ease;
+        }
+
+        .object-reveal-mask.extracted { opacity: 0; }
+
+        .chamber-veil-block {
+            width: 96px; height: 98px; border-radius: 14px;
+            background: linear-gradient(135deg, rgba(0, 229, 255, 0.22), rgba(255, 77, 109, 0.28));
+            border: 1.5px dashed rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(8px); display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+        }
+
+        .chamber-veil-icon {
+            font-family: 'Space Grotesk', sans-serif; font-size: 2rem;
+            font-weight: 700; color: rgba(255, 255, 255, 0.85);
+        }
+
+        .chamber-veil-label {
+            font-size: 0.6rem; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 1px; color: var(--accent-cyan); margin-top: 2px;
+        }
+
+        .build-plate {
+            position: absolute; bottom: 12px; left: 24px; right: 24px; height: 12px;
+            background: linear-gradient(180deg, #334155, #1e293b);
+            border-top: 2px solid var(--accent-amber); border-radius: 3px; z-index: 3;
+        }
+
+        .printer-door {
+            position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(22, 30, 46, 0.45) 50%, rgba(0, 229, 255, 0.08) 100%);
+            backdrop-filter: blur(2.5px); border: 2px solid rgba(148, 163, 184, 0.35);
+            border-radius: 8px; z-index: 6; transform-origin: left center;
+            transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s, box-shadow 0.3s;
+            display: flex; align-items: center; justify-content: flex-end; padding-right: 8px;
+        }
+
+        .door-handle {
+            width: 6px; height: 46px; background: #94a3b8;
+            border-radius: 3px; box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+        }
+
+        .printer-door.unlockable {
+            cursor: pointer; border-color: var(--accent-green);
+            box-shadow: inset 0 0 25px rgba(46, 196, 182, 0.4);
+            animation: doorInvite 1.4s infinite ease-in-out;
+        }
+
+        .printer-door.unlockable .door-handle {
+            background: var(--accent-green); box-shadow: 0 0 12px var(--accent-green);
+        }
+
+        @keyframes doorInvite {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.25); }
+        }
+
+        .printer-door.opened { transform: rotateY(-115deg); pointer-events: none; }
+
+        .emerging-mystery-piece {
+            position: fixed; left: 50%; top: 50%; width: 112px; height: 112px;
+            margin-left: -56px; margin-top: -56px; border-radius: 22px;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.42), rgba(255, 209, 102, 0.32) 55%, rgba(255, 159, 28, 0.22) 100%);
+            border: 2px solid var(--accent-gold);
+            box-shadow: 0 0 35px rgba(255, 209, 102, 0.65);
+            backdrop-filter: blur(10px); display: flex; flex-direction: column;
+            align-items: center; justify-content: center; z-index: 1500;
+            opacity: 0; pointer-events: none;
+        }
+
+        .emerging-mystery-piece.emerging-anim {
+            opacity: 1; animation: emergeFromPrinter 1.65s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+        }
+
+        @keyframes emergeFromPrinter {
+            0% { opacity: 0; transform: translate(0, 75px) scale(0.32) rotateY(0deg); }
+            25% { opacity: 1; transform: translate(0, 35px) scale(0.62) rotateY(120deg); }
+            65% { opacity: 1; transform: translate(0, -10px) scale(1.08) rotateY(280deg); }
+            100% { opacity: 1; transform: translate(0, -25px) scale(1.22) rotateY(360deg); }
+        }
+
+        .emerging-q {
+            font-family: 'Space Grotesk', sans-serif; font-size: 2.8rem;
+            font-weight: 700; color: #fff; line-height: 1;
+        }
+
+        .emerging-tag {
+            font-size: 0.62rem; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 1px; color: var(--accent-gold); margin-top: 4px;
+        }
+
+        .progress-track {
+            margin-top: 12px; width: 100%; height: 8px;
+            background: #121620; border-radius: 999px; overflow: hidden;
+            border: 1px solid #2e384d;
+        }
+
+        .progress-fill {
+            width: 0%; height: 100%;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-green));
+            transition: width 0.2s linear;
+        }
+
+        .launch-btn {
+            width: 100%; padding: 15px 22px;
+            background: linear-gradient(135deg, var(--accent-cyan) 0%, #00b4d8 100%);
+            color: #09101a; border: none; border-radius: 12px;
+            font-family: 'Space Grotesk', sans-serif; font-size: 1rem;
+            font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px;
+            cursor: pointer; box-shadow: 0 10px 25px rgba(0, 229, 255, 0.3);
+        }
+
+        .launch-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+        /* =========================================================
+           ÉCRAN DE DÉCOUVERTE ÉPIQUE (APERÇU 3D VOLUMÉTRIQUE)
+           ========================================================= */
+        .epic-overlay {
+            position: fixed; inset: 0;
+            background: radial-gradient(circle at 50% 42%, #241d11 0%, #090b10 78%);
+            backdrop-filter: blur(16px); z-index: 2000;
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: space-between; padding: 18px 18px 16px;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.55s ease; overflow-y: auto;
+        }
+
+        .epic-overlay.active { opacity: 1; pointer-events: auto; }
+
+        .golden-flash {
+            position: fixed; inset: 0;
+            background: radial-gradient(circle, #ffffff 0%, #ffd166 40%, rgba(255, 159, 28, 0.4) 70%, transparent 90%);
+            opacity: 0; pointer-events: none; z-index: 2600;
+        }
+
+        .golden-flash.bang { animation: goldenBurst 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        @keyframes goldenBurst {
+            0% { opacity: 1; transform: scale(0.5); }
+            100% { opacity: 0; transform: scale(2.1); }
+        }
+
+        .epic-center-group {
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; flex: 1; width: 100%;
+        }
+
+        .pedestal-stage {
+            position: relative; width: 290px; height: 290px;
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 6px;
+        }
+
+        .golden-rays {
+            position: absolute; inset: -38px; border-radius: 50%;
+            background: repeating-conic-gradient(from 0deg, rgba(255, 209, 102, 0.22) 0deg 8deg, transparent 8deg 18deg);
+            mask-image: radial-gradient(circle, black 25%, transparent 68%);
+            -webkit-mask-image: radial-gradient(circle, black 25%, transparent 68%);
+            animation: spinRays 14s linear infinite;
+            pointer-events: none; opacity: 0.4;
+        }
+
+        .epic-overlay.revealed .golden-rays { opacity: 1; transform: scale(1.15); }
+
+        @keyframes spinRays {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .golden-ring {
+            position: absolute; width: 220px; height: 220px; border-radius: 50%;
+            border: 2px solid rgba(255, 209, 102, 0.45);
+            box-shadow: 0 0 35px rgba(255, 209, 102, 0.35), inset 0 0 25px rgba(255, 209, 102, 0.25);
+            pointer-events: none;
+        }
+
+        .epic-overlay.revealed .golden-ring {
+            width: 258px; height: 258px; border-color: var(--accent-gold);
+        }
+
+        .light-pedestal {
+            position: absolute; bottom: 16px; width: 175px; height: 24px;
+            border-radius: 50%;
+            background: radial-gradient(ellipse at center, rgba(255, 209, 102, 0.55) 0%, transparent 72%);
+            filter: blur(4px); pointer-events: none;
+        }
+
+        .object-3d-wrapper {
+            position: relative; z-index: 10; width: 250px; height: 250px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+        }
+
+        .mystery-energy-orb {
+            position: absolute; width: 165px; height: 165px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.45), rgba(255, 209, 102, 0.32) 45%, rgba(255, 159, 28, 0.15) 75%, transparent 100%);
+            border: 2px solid rgba(255, 209, 102, 0.75);
+            box-shadow: 0 0 40px rgba(255, 209, 102, 0.5);
+            backdrop-filter: blur(12px); display: flex; flex-direction: column;
+            align-items: center; justify-content: center; z-index: 12;
+            animation: orbBreathe 1.8s infinite ease-in-out;
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.45s ease;
+        }
+
+        @keyframes orbBreathe {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.07); }
+        }
+
+        .epic-overlay.revealed .mystery-energy-orb {
+            transform: scale(1.9); opacity: 0; pointer-events: none;
+        }
+
+        .orb-question {
+            font-family: 'Space Grotesk', sans-serif; font-size: 3.1rem;
+            font-weight: 700; color: #fff; line-height: 1;
+        }
+
+        .orb-tap-text {
+            font-size: 0.68rem; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 1px; color: var(--accent-gold); margin-top: 6px;
+        }
+
+        #preview3DCanvasContainer {
+            width: 250px; height: 250px;
+            opacity: 0; transform: scale(0.4);
+            transition: opacity 0.7s ease, transform 0.9s cubic-bezier(0.22, 1.35, 0.36, 1);
+            pointer-events: none;
+        }
+
+        .epic-overlay.revealed #preview3DCanvasContainer {
+            opacity: 1; transform: scale(1); pointer-events: auto;
+        }
+
+        .reveal-info-panel {
+            text-align: center; max-width: 370px; z-index: 15;
+        }
+
+        .reveal-rarity-tag {
+            display: inline-block; font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.7rem; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 1.8px; color: var(--accent-gold);
+            background: rgba(255, 209, 102, 0.14);
+            border: 1px solid rgba(255, 209, 102, 0.45);
+            padding: 4px 12px; border-radius: 999px; margin-bottom: 5px;
+        }
+
+        .reveal-headline {
+            font-family: 'Space Grotesk', sans-serif; font-size: 1.4rem;
+            font-weight: 700; color: #ffffff; margin-bottom: 4px;
+        }
+
+        .reveal-subtext {
+            font-size: 0.84rem; color: var(--text-muted);
+            line-height: 1.35; margin-bottom: 8px;
+        }
+
+        .inspect-cta-pill {
+            display: none; align-items: center; gap: 6px;
+            font-size: 0.78rem; font-weight: 700; color: #0b1320;
+            background: linear-gradient(135deg, var(--accent-gold), var(--accent-amber));
+            padding: 7px 14px; border-radius: 999px; cursor: pointer;
+            box-shadow: 0 6px 20px rgba(255, 209, 102, 0.4);
+            animation: pulseGlow 1.6s infinite;
+        }
+
+        .inspect-cta-pill.visible { display: inline-flex; }
+
+        .claim-bottom-bar {
+            width: 100%; max-width: 380px; z-index: 20;
+            display: none; flex-direction: column; gap: 8px; margin-top: 8px;
+        }
+
+        .claim-bottom-bar.visible {
+            display: flex; animation: fadeUp 0.5s ease forwards;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .claim-print-btn {
+            width: 100%; padding: 14px 20px;
+            background: linear-gradient(135deg, var(--accent-gold) 0%, var(--accent-amber) 100%);
+            color: #161006; border: none; border-radius: 14px;
+            font-family: 'Space Grotesk', sans-serif; font-size: 0.95rem;
+            font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;
+            cursor: pointer; box-shadow: 0 12px 28px rgba(255, 209, 102, 0.35);
+        }
+
+        .back-printer-btn {
+            width: 100%; padding: 11px 18px; border-radius: 12px;
+            font-size: 0.84rem; font-weight: 700; cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.07); color: var(--text-main);
+        }
+
+        /* =========================================================
+           GRANDE FENÊTRE D'INSPECTION 3D INTERACTIVE (PLEIN ÉCRAN)
+           ========================================================= */
+        .inspector-modal {
+            position: fixed; inset: 0;
+            background: radial-gradient(circle at 50% 45%, #1e2638 0%, #090c12 85%);
+            z-index: 2800; display: none; flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .inspector-modal.open { display: flex; }
+
+        .inspector-topbar {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 16px; z-index: 10;
+            background: linear-gradient(180deg, rgba(9, 12, 18, 0.85), transparent);
+        }
+
+        .inspector-title-group { display: flex; flex-direction: column; }
+        .inspector-tag {
+            font-family: 'Space Grotesk', sans-serif; font-size: 0.68rem;
+            font-weight: 700; text-transform: uppercase; letter-spacing: 1.4px;
+            color: var(--accent-gold);
+        }
+        .inspector-title {
+            font-family: 'Space Grotesk', sans-serif; font-size: 1.15rem;
+            font-weight: 700; color: #fff;
+        }
+
+        .inspector-close-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff; border-radius: 12px; padding: 8px 14px;
+            font-size: 0.82rem; font-weight: 700; cursor: pointer;
+        }
+
+        #full3DCanvasContainer {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            touch-action: none; cursor: grab;
+        }
+        #full3DCanvasContainer:active { cursor: grabbing; }
+
+        .inspector-bottom-hud {
+            position: relative; z-index: 10;
+            padding: 14px 16px 20px;
+            background: linear-gradient(0deg, rgba(9, 12, 18, 0.92) 35%, transparent);
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+            pointer-events: none;
+        }
+
+        .inspector-instructions {
+            background: rgba(24, 30, 41, 0.88);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 209, 102, 0.4);
+            border-radius: 14px; padding: 9px 14px;
+            font-size: 0.78rem; color: var(--text-main);
+            text-align: center; max-width: 400px; line-height: 1.35;
+        }
+
+        .inspector-quick-actions {
+            display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+            pointer-events: auto;
+        }
+
+        .hud-pill-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            color: #fff; border-radius: 999px;
+            padding: 8px 14px; font-size: 0.76rem; font-weight: 700;
+            cursor: pointer; backdrop-filter: blur(6px);
+        }
+
+        .hud-pill-btn.gold {
+            background: linear-gradient(135deg, var(--accent-gold), var(--accent-amber));
+            color: #161006; border: none;
+        }
+
+        /* MODALE RÉCAPITULATIF */
+        .recap-modal-backdrop {
+            position: fixed; inset: 0; background: rgba(5, 7, 12, 0.85);
+            backdrop-filter: blur(10px); z-index: 3200; display: none;
+            align-items: center; justify-content: center; padding: 18px;
+        }
+
+        .recap-modal-backdrop.open { display: flex; }
+
+        .recap-card {
+            width: 100%; max-width: 390px;
+            background: linear-gradient(180deg, #1e2636 0%, #141923 100%);
+            border: 2px solid var(--accent-gold); border-radius: 20px;
+            padding: 20px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+        }
+
+        .recap-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .recap-badge {
+            font-family: 'Space Grotesk', sans-serif; font-size: 0.7rem;
+            font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px;
+            color: var(--accent-gold); background: rgba(255, 209, 102, 0.14);
+            padding: 4px 10px; border-radius: 999px;
+        }
+
+        .recap-close-x {
+            background: transparent; border: none; color: var(--text-muted);
+            font-size: 1.2rem; cursor: pointer; padding: 4px 8px;
+        }
+
+        .recap-preview-box {
+            background: rgba(10, 14, 22, 0.65);
+            border: 1px solid rgba(255, 209, 102, 0.3);
+            border-radius: 14px; padding: 14px; text-align: center;
+            margin-bottom: 14px;
+        }
+
+        .recap-3d-canvas-wrap {
+            width: 175px;
+            height: 175px;
+            margin: 0 auto 8px;
+            border-radius: 14px;
+            background: radial-gradient(circle at 50% 45%, rgba(255, 209, 102, 0.14), rgba(10, 14, 22, 0.4) 75%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .recap-item-title {
+            font-family: 'Space Grotesk', sans-serif; font-size: 1.12rem;
+            font-weight: 700; color: #fff; margin-bottom: 4px;
+        }
+        .recap-item-detail {
+            font-size: 0.8rem; color: var(--text-muted); line-height: 1.35;
+        }
+
+        .recap-actions { display: flex; flex-direction: column; gap: 9px; }
+
+        .recap-send-btn {
+            width: 100%; padding: 13px 16px;
+            background: linear-gradient(135deg, var(--accent-green) 0%, #1ea89a 100%);
+            color: #071312; border: none; border-radius: 12px;
+            font-family: 'Space Grotesk', sans-serif; font-size: 0.9rem;
+            font-weight: 700; cursor: pointer;
+        }
+
+        .recap-keep-btn {
+            width: 100%; padding: 12px 16px;
+            background: rgba(255, 209, 102, 0.14);
+            border: 1px solid rgba(255, 209, 102, 0.45);
+            color: var(--accent-gold); border-radius: 12px;
+            font-family: 'Space Grotesk', sans-serif; font-size: 0.88rem;
+            font-weight: 700; cursor: pointer;
+        }
+
+        .recap-feedback {
+            margin-top: 10px; font-size: 0.8rem; font-weight: 700;
+            text-align: center; color: var(--accent-green); min-height: 1.2em;
+        }
+
+        .spark-particle {
+            position: fixed; pointer-events: none; z-index: 2550;
+            font-size: 1.45rem; animation: sparkFly 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes sparkFly {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.4); }
+            100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.45) rotate(var(--rot)); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="golden-flash" id="goldenFlash"></div>
+
+    <div class="emerging-mystery-piece" id="emergingMysteryPiece">
+        <div class="emerging-q">?</div>
+        <div class="emerging-tag">Case n°3</div>
+    </div>
+
+    <div class="top-notification" id="topNotification" onclick="openPrinterDoor()">
+        <div class="notif-badge">✅</div>
+        <div class="notif-content">
+            <div class="notif-title">Votre impression est prête !</div>
+            <div class="notif-sub">Clique sur <strong>ouvrir la porte de l'imprimante</strong> pour découvrir l'impression ✨</div>
+        </div>
+    </div>
+
+    <div class="stage-container" id="stageContainer">
+        <div class="header-tag">Case n°3 • Atelier 3D</div>
+        <h1 class="main-title">Rangement Maquillage</h1>
+        <p class="main-subtitle" id="statusHint">Lance l'impression de la tour à 4 coupelles pivotantes</p>
+
+        <div class="printer-wrapper">
+            <div class="spool-holder">
+                <div class="spool"><div class="spool-filament"></div></div>
+                <div class="filament-tube"></div>
+            </div>
+
+            <div class="printer-body">
+                <div class="printer-top-bar">
+                    <div class="status-leds">
+                        <span class="led active-cyan" id="led1"></span>
+                        <span class="led" id="led2"></span>
+                        <span class="led" id="led3"></span>
+                    </div>
+                    <div class="lcd-screen" id="lcdScreen">PRÊTE • 0%</div>
+                </div>
+
+                <div class="print-chamber" id="printChamber">
+                    <div class="chamber-inner-clip">
+                        <div class="chamber-light"></div>
+                        <div class="z-rod left"></div>
+                        <div class="z-rod right"></div>
+
+                        <div class="gantry" id="gantry">
+                            <div class="extruder-head">
+                                <div class="extruder-fan"></div>
+                                <div class="nozzle-tip"></div>
+                                <div class="nozzle-glow"></div>
+                            </div>
+                        </div>
+
+                        <div class="printed-object-slot">
+                            <div class="object-reveal-mask" id="objectMask">
+                                <div class="chamber-veil-block">
+                                    <div class="chamber-veil-icon">?</div>
+                                    <div class="chamber-veil-label">Case n°3</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="build-plate"></div>
+                    </div>
+
+                    <div class="printer-door" id="printerDoor" onclick="openPrinterDoor()">
+                        <div class="door-handle"></div>
+                    </div>
+                </div>
+
+                <div class="progress-track">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+        </div>
+
+        <button class="launch-btn" id="launchBtn" onclick="start3DPrint()">Lancer l'impression 3D 🚀</button>
+    </div>
+
+    <!-- ÉCRAN DE DÉCOUVERTE ÉPIQUE -->
+    <div class="epic-overlay" id="epicOverlay">
+        <div class="epic-center-group">
+            <div class="pedestal-stage">
+                <div class="golden-rays"></div>
+                <div class="golden-ring"></div>
+                <div class="light-pedestal"></div>
+
+                <div class="object-3d-wrapper" id="object3DWrapper" onclick="handleObjectTap()">
+                    <div class="mystery-energy-orb" id="mysteryOrb">
+                        <div class="orb-question">?</div>
+                        <div class="orb-tap-text">Touche pour révéler</div>
+                    </div>
+                    <div id="preview3DCanvasContainer"></div>
+                </div>
+            </div>
+
+            <div class="reveal-info-panel">
+                <div class="reveal-rarity-tag">★ Case n°3 • Création 3D ★</div>
+                <h2 class="reveal-headline">Tour Rangement Maquillage</h2>
+                <p class="reveal-subtext" id="revealSubtext">Touche l'orbe doré au centre pour révéler l'objet en 3D ✨</p>
+                <div class="inspect-cta-pill" id="inspectCtaPill" onclick="openFull3DInspector()">
+                    🔍 Clique sur l'objet pour l'ouvrir en grand et le manipuler en 3D
+                </div>
+            </div>
+        </div>
+
+        <div class="claim-bottom-bar" id="claimBottomBar">
+            <button class="claim-print-btn" onclick="openRecapModal()">Réclamer mon impression 🎁</button>
+            <button class="back-printer-btn" onclick="closeReveal()">Revenir à l'imprimante</button>
+        </div>
+    </div>
+
+    <!-- GRANDE FENÊTRE D'INSPECTION 3D VOLUMÉTRIQUE -->
+    <div class="inspector-modal" id="inspectorModal">
+        <div class="inspector-topbar">
+            <div class="inspector-title-group">
+                <span class="inspector-tag">Vue 3D Interactive • 360°</span>
+                <span class="inspector-title">Rangement Maquillage</span>
+            </div>
+            <button class="inspector-close-btn" onclick="closeFull3DInspector()">Fermer ✕</button>
+        </div>
+
+        <div id="full3DCanvasContainer"></div>
+
+        <div class="inspector-bottom-hud">
+            <div class="inspector-instructions">
+                <strong>Glisse</strong> pour tourner la tour à 360° (y compris à 180° pour voir derrière) • <strong>Touche une coupelle</strong> pour la faire pivoter autour de l'axe
+            </div>
+            <div class="inspector-quick-actions">
+                <button class="hud-pill-btn" onclick="flip180Degrees()">🔄 Retourner à 180°</button>
+                <button class="hud-pill-btn" onclick="deployAllCups()">✨ Déployer les 4 coupelles</button>
+                <button class="hud-pill-btn" onclick="alignAllCups()">Cylindre fermé</button>
+                <button class="hud-pill-btn gold" onclick="openRecapModal()">🎁 Réclamer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE RÉCAPITULATIF -->
+    <div class="recap-modal-backdrop" id="recapModal">
+        <div class="recap-card">
+            <div class="recap-header">
+                <span class="recap-badge">📋 Récapitulatif • Case n°3</span>
+                <button class="recap-close-x" onclick="closeRecapModal()">✕</button>
+            </div>
+
+            <div class="recap-preview-box">
+                <div class="recap-3d-canvas-wrap" id="recap3DCanvasContainer"></div>
+                <div class="recap-item-title">Rangement Maquillage (4 coupelles)</div>
+                <div class="recap-item-detail">Tour cannelée imprimée en 3D avec socle rond, porte-pinceaux central et 4 coupelles pivotantes à 360°.</div>
+            </div>
+
+            <div class="recap-actions">
+                <button class="recap-send-btn" onclick="sendRecapPhotoToTim()">📤 Envoyer le récapitulatif en photo à Tim</button>
+                <button class="recap-keep-btn" onclick="keepRecapPhoto()">💾 Garder la photo / le récapitulatif</button>
+            </div>
+
+            <div class="recap-feedback" id="recapFeedback"></div>
+        </div>
+    </div>
+
+    <script>
+        let printState = 'idle';
+        let objectRevealed = false;
+        let printInterval = null;
+
+        // =========================================================
+        // MOTEUR 3D VOLUMÉTRIQUE (THREE.JS) : TOUR DE RANGEMENT MAQUILLAGE
+        // =========================================================
+        function createFlutedTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#eef2f7';
+            ctx.fillRect(0, 0, 512, 64);
+
+            const ribs = 64;
+            const step = 512 / ribs;
+            for (let i = 0; i < ribs; i++) {
+                const grad = ctx.createLinearGradient(i * step, 0, (i + 1) * step, 0);
+                grad.addColorStop(0, '#cfd8e4');
+                grad.addColorStop(0.45, '#ffffff');
+                grad.addColorStop(1, '#c5d0de');
+                ctx.fillStyle = grad;
+                ctx.fillRect(i * step, 0, step, 64);
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        function createBumpTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 32;
+            const ctx = canvas.getContext('2d');
+            const ribs = 64;
+            const step = 512 / ribs;
+            for (let i = 0; i < ribs; i++) {
+                const grad = ctx.createLinearGradient(i * step, 0, (i + 1) * step, 0);
+                grad.addColorStop(0, '#333333');
+                grad.addColorStop(0.5, '#ffffff');
+                grad.addColorStop(1, '#333333');
+                ctx.fillStyle = grad;
+                ctx.fillRect(i * step, 0, step, 32);
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        function buildMakeupTower3D() {
+            const root = new THREE.Group();
+            const flutedTex = createFlutedTexture();
+            const bumpTex = createBumpTexture();
+
+            const plaMatSmooth = new THREE.MeshStandardMaterial({
+                color: 0xf1f5fa,
+                roughness: 0.38,
+                metalness: 0.04
+            });
+
+            const plaMatRibbed = new THREE.MeshStandardMaterial({
+                map: flutedTex,
+                bumpMap: bumpTex,
+                bumpScale: 0.035,
+                roughness: 0.42,
+                metalness: 0.03
+            });
+
+            const plaMatInner = new THREE.MeshStandardMaterial({
+                color: 0xe2e8f0,
+                roughness: 0.55,
+                side: THREE.DoubleSide
+            });
+
+            // 1. Socle circulaire blanc
+            const baseGeo = new THREE.CylinderGeometry(1.55, 1.62, 0.14, 64);
+            const baseMesh = new THREE.Mesh(baseGeo, plaMatSmooth);
+            baseMesh.position.y = -2.25;
+            baseMesh.castShadow = true;
+            baseMesh.receiveShadow = true;
+            root.add(baseMesh);
+
+            // 2. Axe principal vertical excentré
+            const axisOffsetX = -0.45;
+            const axisGeo = new THREE.CylinderGeometry(0.42, 0.42, 4.45, 48);
+            const axisMesh = new THREE.Mesh(axisGeo, plaMatSmooth);
+            axisMesh.position.set(axisOffsetX, -0.02, 0);
+            axisMesh.castShadow = true;
+            axisMesh.receiveShadow = true;
+            root.add(axisMesh);
+
+            // Porte-pinceaux / tubes en haut de l'axe central
+            const topHolderGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.65, 48);
+            const topHolder = new THREE.Mesh(topHolderGeo, plaMatSmooth);
+            topHolder.position.set(axisOffsetX, 2.28, 0);
+            root.add(topHolder);
+
+            // Tube métallique argenté + pinceau maquillage
+            const chromeTube = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.14, 0.14, 1.35, 32),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.15 })
+            );
+            chromeTube.position.set(axisOffsetX - 0.12, 2.85, 0.04);
+            root.add(chromeTube);
+
+            const brushHandle = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.055, 0.04, 1.15, 20),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3 })
+            );
+            brushHandle.position.set(axisOffsetX + 0.15, 2.75, -0.05);
+            brushHandle.rotation.z = -0.08;
+            root.add(brushHandle);
+
+            const brushTip = new THREE.Mesh(
+                new THREE.ConeGeometry(0.09, 0.28, 20),
+                new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.8 })
+            );
+            brushTip.position.set(axisOffsetX + 0.19, 3.38, -0.05);
+            brushTip.rotation.z = -0.08;
+            root.add(brushTip);
+
+            // 3. Les 4 coupelles cylindriques cannelées pivotantes autour de l'axe principal
+            const cupPivots = [];
+            const cupHeights = [1.45, 0.52, -0.41, -1.34];
+            const initialAngles = [0.22, -0.68, 0.72, -0.35];
+
+            const outerRadius = 1.22;
+            const innerRadius = 1.11;
+            const cupHeight = 0.84;
+
+            for (let i = 0; i < 4; i++) {
+                const pivot = new THREE.Group();
+                pivot.position.set(axisOffsetX, cupHeights[i], 0);
+                pivot.rotation.y = initialAngles[i];
+                pivot.userData = {
+                    cupIndex: i,
+                    targetRotationY: initialAngles[i]
+                };
+
+                const cupMeshGroup = new THREE.Group();
+                cupMeshGroup.position.set(0.55, 0, 0);
+
+                // Paroi extérieure cannelée
+                const outerWallGeo = new THREE.CylinderGeometry(outerRadius, outerRadius, cupHeight, 64, 1, true);
+                const outerWall = new THREE.Mesh(outerWallGeo, plaMatRibbed);
+                outerWall.castShadow = true;
+                outerWall.receiveShadow = true;
+                outerWall.userData.pivotRef = pivot;
+                cupMeshGroup.add(outerWall);
+
+                // Paroi intérieure lisse
+                const innerWallGeo = new THREE.CylinderGeometry(innerRadius, innerRadius, cupHeight - 0.04, 64, 1, true);
+                const innerWall = new THREE.Mesh(innerWallGeo, plaMatInner);
+                innerWall.userData.pivotRef = pivot;
+                cupMeshGroup.add(innerWall);
+
+                // Rebord supérieur
+                const rimGeo = new THREE.RingGeometry(innerRadius, outerRadius, 64);
+                const topRim = new THREE.Mesh(rimGeo, plaMatSmooth);
+                topRim.rotation.x = -Math.PI / 2;
+                topRim.position.y = cupHeight / 2;
+                topRim.userData.pivotRef = pivot;
+                cupMeshGroup.add(topRim);
+
+                // Fond plein de la coupelle
+                const bottomGeo = new THREE.CylinderGeometry(outerRadius, outerRadius, 0.08, 64);
+                const bottomDisc = new THREE.Mesh(bottomGeo, plaMatSmooth);
+                bottomDisc.position.y = -cupHeight / 2 + 0.04;
+                bottomDisc.castShadow = true;
+                bottomDisc.receiveShadow = true;
+                bottomDisc.userData.pivotRef = pivot;
+                cupMeshGroup.add(bottomDisc);
+
+                // Accessoires réalistes à l'intérieur des coupelles
+                if (i === 0) {
+                    for (let k = 0; k < 5; k++) {
+                        const clip = new THREE.Mesh(
+                            new THREE.BoxGeometry(0.32, 0.18, 0.22),
+                            new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.35 })
+                        );
+                        clip.position.set(0.35 + (k % 2) * 0.25, -0.25, -0.35 + k * 0.18);
+                        clip.rotation.y = k * 0.7;
+                        clip.userData.pivotRef = pivot;
+                        cupMeshGroup.add(clip);
+                    }
+                } else if (i === 1) {
+                    const palette = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.95, 0.12, 0.72),
+                        new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.25, metalness: 0.3 })
+                    );
+                    palette.position.set(0.25, -0.28, 0.05);
+                    palette.rotation.y = 0.35;
+                    palette.userData.pivotRef = pivot;
+                    cupMeshGroup.add(palette);
+                } else if (i === 2) {
+                    const colors = [0x92400e, 0xd97706, 0x0f766e, 0x1e293b];
+                    for (let k = 0; k < 4; k++) {
+                        const acc = new THREE.Mesh(
+                            new THREE.TorusGeometry(0.14, 0.05, 12, 24),
+                            new THREE.MeshStandardMaterial({ color: colors[k], roughness: 0.3 })
+                        );
+                        acc.position.set(0.3 + k * 0.14, -0.26, -0.25 + k * 0.18);
+                        acc.rotation.x = Math.PI / 2.4;
+                        acc.userData.pivotRef = pivot;
+                        cupMeshGroup.add(acc);
+                    }
+                } else {
+                    for (let k = 0; k < 5; k++) {
+                        const ring = new THREE.Mesh(
+                            new THREE.TorusGeometry(0.28, 0.025, 10, 32),
+                            new THREE.MeshStandardMaterial({ color: k % 2 === 0 ? 0x1f2937 : 0x9ca3af, metalness: 0.5 })
+                        );
+                        ring.position.set(0.35 + (k % 2) * 0.1, -0.32 + k * 0.03, 0.05);
+                        ring.rotation.x = Math.PI / 2 + (k - 2) * 0.08;
+                        ring.userData.pivotRef = pivot;
+                        cupMeshGroup.add(ring);
+                    }
+                }
+
+                pivot.add(cupMeshGroup);
+                root.add(pivot);
+                cupPivots.push(pivot);
+            }
+
+            return { root, cupPivots };
+        }
+
+        // =========================================================
+        // SCÈNE 1 : APERÇU 3D SUR LE PIÉDESTAL DORÉ
+        // =========================================================
+        let previewRenderer, previewScene, previewCamera, previewTower;
+
+        function initPreview3D() {
+            const container = document.getElementById('preview3DCanvasContainer');
+            previewScene = new THREE.Scene();
+
+            previewCamera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+            previewCamera.position.set(0, 1.2, 8.2);
+            previewCamera.lookAt(0, 0, 0);
+
+            previewRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            previewRenderer.setSize(250, 250);
+            previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(previewRenderer.domElement);
+
+            const ambient = new THREE.AmbientLight(0xffffff, 0.72);
+            previewScene.add(ambient);
+
+            const keyLight = new THREE.DirectionalLight(0xfff5e4, 0.95);
+            keyLight.position.set(5, 8, 6);
+            previewScene.add(keyLight);
+
+            const rimLight = new THREE.DirectionalLight(0xffd166, 0.55);
+            rimLight.position.set(-5, 3, -5);
+            previewScene.add(rimLight);
+
+            const built = buildMakeupTower3D();
+            previewTower = built.root;
+            previewTower.scale.set(0.88, 0.88, 0.88);
+            previewScene.add(previewTower);
+
+            function animatePreview() {
+                requestAnimationFrame(animatePreview);
+                if (previewTower && objectRevealed) {
+                    previewTower.rotation.y += 0.012;
+                }
+                previewRenderer.render(previewScene, previewCamera);
+            }
+            animatePreview();
+        }
+
+        // =========================================================
+        // SCÈNE 2 : GRANDE FENÊTRE D'INSPECTION 3D INTERACTIVE
+        // =========================================================
+        let fullRenderer, fullScene, fullCamera, fullTower, fullCupPivots = [];
+        let inspectorInitialized = false;
+        let targetTowerRotY = 0.35;
+        let targetTowerRotX = 0.22;
+        let currentTowerRotY = 0.35;
+        let currentTowerRotX = 0.22;
+        let pointerDownPos = { x: 0, y: 0 };
+        let pointerPrevPos = { x: 0, y: 0 };
+        let isPointerDown = false;
+        let didDrag = false;
+
+        function initFull3DInspector() {
+            if (inspectorInitialized) return;
+            inspectorInitialized = true;
+
+            const container = document.getElementById('full3DCanvasContainer');
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+
+            fullScene = new THREE.Scene();
+
+            fullCamera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
+            fullCamera.position.set(0, 1.35, 8.8);
+            fullCamera.lookAt(0, 0, 0);
+
+            fullRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+            fullRenderer.setSize(w, h);
+            fullRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(fullRenderer.domElement);
+
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x263147, 0.82);
+            fullScene.add(hemiLight);
+
+            const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.9);
+            dirLight1.position.set(6, 10, 7);
+            fullScene.add(dirLight1);
+
+            const dirLight2 = new THREE.DirectionalLight(0xffd166, 0.45);
+            dirLight2.position.set(-6, 4, -7);
+            fullScene.add(dirLight2);
+
+            const built = buildMakeupTower3D();
+            fullTower = built.root;
+            fullCupPivots = built.cupPivots;
+            fullScene.add(fullTower);
+
+            const raycaster = new THREE.Raycaster();
+            const mouse = new THREE.Vector2();
+
+            const onPointerDown = (clientX, clientY) => {
+                isPointerDown = true;
+                didDrag = false;
+                pointerDownPos = { x: clientX, y: clientY };
+                pointerPrevPos = { x: clientX, y: clientY };
+            };
+
+            const onPointerMove = (clientX, clientY) => {
+                if (!isPointerDown) return;
+                const dx = clientX - pointerPrevPos.x;
+                const dy = clientY - pointerPrevPos.y;
+
+                if (Math.hypot(clientX - pointerDownPos.x, clientY - pointerDownPos.y) > 6) {
+                    didDrag = true;
+                }
+
+                targetTowerRotY += dx * 0.011;
+                targetTowerRotX = Math.max(-0.55, Math.min(0.85, targetTowerRotX + dy * 0.008));
+
+                pointerPrevPos = { x: clientX, y: clientY };
+            };
+
+            const onPointerUp = (clientX, clientY) => {
+                if (!isPointerDown) return;
+                isPointerDown = false;
+
+                if (!didDrag) {
+                    const rect = fullRenderer.domElement.getBoundingClientRect();
+                    mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+                    mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+                    raycaster.setFromCamera(mouse, fullCamera);
+                    const intersects = raycaster.intersectObjects(fullTower.children, true);
+
+                    for (let hit of intersects) {
+                        let obj = hit.object;
+                        while (obj && !obj.userData.pivotRef) {
+                            obj = obj.parent;
+                        }
+                        if (obj && obj.userData.pivotRef) {
+                            const pivot = obj.userData.pivotRef;
+                            const direction = mouse.x >= 0 ? 1 : -1;
+                            pivot.userData.targetRotationY += direction * (Math.PI / 2);
+                            break;
+                        }
+                    }
+                }
+            };
+
+            const dom = fullRenderer.domElement;
+            dom.addEventListener('mousedown', (e) => onPointerDown(e.clientX, e.clientY));
+            window.addEventListener('mousemove', (e) => onPointerMove(e.clientX, e.clientY));
+            window.addEventListener('mouseup', (e) => onPointerUp(e.clientX, e.clientY));
+
+            dom.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+
+            dom.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 1) {
+                    onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+
+            dom.addEventListener('touchend', (e) => {
+                if (e.changedTouches.length === 1) {
+                    onPointerUp(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                if (!fullRenderer) return;
+                fullCamera.aspect = window.innerWidth / window.innerHeight;
+                fullCamera.updateProjectionMatrix();
+                fullRenderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            function animateFull() {
+                requestAnimationFrame(animateFull);
+
+                currentTowerRotY += (targetTowerRotY - currentTowerRotY) * 0.14;
+                currentTowerRotX += (targetTowerRotX - currentTowerRotX) * 0.14;
+                fullTower.rotation.y = currentTowerRotY;
+                fullTower.rotation.x = currentTowerRotX;
+
+                for (let pivot of fullCupPivots) {
+                    pivot.rotation.y += (pivot.userData.targetRotationY - pivot.rotation.y) * 0.15;
+                }
+
+                fullRenderer.render(fullScene, fullCamera);
+            }
+            animateFull();
+        }
+
+        function openFull3DInspector() {
+            if (!objectRevealed) return;
+            initFull3DInspector();
+            document.getElementById('inspectorModal').classList.add('open');
+        }
+
+        function closeFull3DInspector() {
+            document.getElementById('inspectorModal').classList.remove('open');
+        }
+
+        function flip180Degrees() {
+            targetTowerRotY += Math.PI;
+        }
+
+        function deployAllCups() {
+            const angles = [0.35, -0.95, 1.05, -0.45];
+            fullCupPivots.forEach((p, idx) => {
+                p.userData.targetRotationY = angles[idx];
+            });
+        }
+
+        function alignAllCups() {
+            fullCupPivots.forEach((p) => {
+                p.userData.targetRotationY = 0;
+            });
+        }
+
+        // =========================================================
+        // SCÈNE 3 : RENDU 3D DANS LA MODALE RÉCAPITULATIF & PHOTO EXPORTÉE
+        // =========================================================
+        let recapRenderer, recapScene, recapCamera, recapTower, recapCupPivots = [];
+        let recap3DInitialized = false;
+
+        function initRecap3D() {
+            if (!recap3DInitialized) {
+                recap3DInitialized = true;
+                const container = document.getElementById('recap3DCanvasContainer');
+
+                recapScene = new THREE.Scene();
+                recapCamera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+                recapCamera.position.set(0, 1.15, 8.2);
+                recapCamera.lookAt(0, 0, 0);
+
+                recapRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+                recapRenderer.setSize(175, 175);
+                recapRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                container.appendChild(recapRenderer.domElement);
+
+                const ambient = new THREE.AmbientLight(0xffffff, 0.78);
+                recapScene.add(ambient);
+
+                const keyLight = new THREE.DirectionalLight(0xfff8ec, 0.95);
+                keyLight.position.set(5, 8, 6);
+                recapScene.add(keyLight);
+
+                const rimLight = new THREE.DirectionalLight(0xffd166, 0.55);
+                rimLight.position.set(-5, 3, -5);
+                recapScene.add(rimLight);
+
+                const built = buildMakeupTower3D();
+                recapTower = built.root;
+                recapCupPivots = built.cupPivots;
+                recapTower.scale.set(0.92, 0.92, 0.92);
+                recapScene.add(recapTower);
+
+                function animateRecap() {
+                    requestAnimationFrame(animateRecap);
+                    if (document.getElementById('recapModal').classList.contains('open') && recapTower) {
+                        recapTower.rotation.y += 0.012;
+                        recapRenderer.render(recapScene, recapCamera);
+                    }
+                }
+                animateRecap();
+            }
+
+            // Synchronise les coupelles si modifiées dans l'inspecteur 3D
+            if (inspectorInitialized && fullCupPivots.length === 4 && recapCupPivots.length === 4) {
+                for (let i = 0; i < 4; i++) {
+                    recapCupPivots[i].rotation.y = fullCupPivots[i].userData.targetRotationY;
+                }
+                recapTower.rotation.y = currentTowerRotY;
+            }
+            if (recapRenderer && recapScene && recapCamera) {
+                recapRenderer.render(recapScene, recapCamera);
+            }
+        }
+
+        function openRecapModal() {
+            document.getElementById('recapFeedback').textContent = '';
+            document.getElementById('recapModal').classList.add('open');
+            initRecap3D();
+        }
+
+        function closeRecapModal() {
+            document.getElementById('recapModal').classList.remove('open');
+        }
+
+        function buildRecapCanvasDataUrl() {
+            initRecap3D();
+            recapRenderer.render(recapScene, recapCamera);
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 720;
+            canvas.height = 900;
+            const ctx = canvas.getContext('2d');
+
+            const grad = ctx.createLinearGradient(0, 0, 0, 900);
+            grad.addColorStop(0, '#1e2636');
+            grad.addColorStop(1, '#0e121a');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 720, 900);
+
+            ctx.strokeStyle = '#ffd166';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(24, 24, 672, 852);
+
+            ctx.fillStyle = '#ffd166';
+            ctx.font = 'bold 26px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('RÉCAPITULATIF • CASE N°3', 360, 95);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 38px sans-serif';
+            ctx.fillText('Rangement Maquillage', 360, 170);
+
+            // Halo doré derrière l'objet 3D dans la photo exportée
+            const halo = ctx.createRadialGradient(360, 390, 20, 360, 390, 195);
+            halo.addColorStop(0, 'rgba(255, 209, 102, 0.28)');
+            halo.addColorStop(1, 'rgba(255, 209, 102, 0)');
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(360, 390, 195, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Capture directe du rendu 3D WebGL de la tour dans la photo récapitulative
+            ctx.drawImage(recapRenderer.domElement, 180, 210, 360, 360);
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '25px sans-serif';
+            ctx.fillText('Tour 3D à 4 coupelles pivotantes', 360, 625);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '20px sans-serif';
+            ctx.fillText('Impression 3D terminée ✨', 360, 670);
+
+            return canvas.toDataURL('image/png');
+        }
+
+        // =========================================================
+        // ÉTAPES D'IMPRESSION & RÉVÉLATION
+        // =========================================================
+        function start3DPrint() {
+            if (printState !== 'idle') return;
+            printState = 'printing';
+
+            const launchBtn = document.getElementById('launchBtn');
+            const chamber = document.getElementById('printChamber');
+            const lcd = document.getElementById('lcdScreen');
+            const progressFill = document.getElementById('progressFill');
+            const objectMask = document.getElementById('objectMask');
+            const gantry = document.getElementById('gantry');
+            const statusHint = document.getElementById('statusHint');
+
+            launchBtn.disabled = true;
+            launchBtn.textContent = "Impression en cours... ⚙️";
+            statusHint.textContent = "Impression 3D de l'axe et des 4 coupelles...";
+
+            chamber.classList.add('printing');
+            document.getElementById('led2').classList.add('active-amber');
+
+            let progress = 0;
+            gantry.style.bottom = '36px';
+
+            printInterval = setInterval(() => {
+                progress += 1;
+                if (progress > 100) progress = 100;
+
+                lcd.textContent = `IMPRESSION • ${progress}%`;
+                progressFill.style.width = `${progress}%`;
+                objectMask.style.height = `${progress}%`;
+
+                const currentBottom = 36 + (progress / 100) * 102;
+                gantry.style.bottom = `${currentBottom}px`;
+
+                if (progress >= 100) {
+                    clearInterval(printInterval);
+                    finish3DPrint();
+                }
+            }, 95);
+        }
+
+        function finish3DPrint() {
+            printState = 'ready';
+
+            const chamber = document.getElementById('printChamber');
+            const door = document.getElementById('printerDoor');
+            const lcd = document.getElementById('lcdScreen');
+            const launchBtn = document.getElementById('launchBtn');
+            const notif = document.getElementById('topNotification');
+            const statusHint = document.getElementById('statusHint');
+
+            chamber.classList.remove('printing');
+            chamber.classList.add('ready');
+
+            document.getElementById('gantry').style.bottom = '144px';
+            document.getElementById('led2').classList.remove('active-amber');
+            document.getElementById('led3').classList.add('active-green');
+            lcd.style.color = '#2ec4b6';
+            lcd.textContent = "TERMINÉ • 100%";
+
+            door.classList.add('unlockable');
+
+            launchBtn.textContent = "Ouvrir la porte de l'imprimante 🚪";
+            launchBtn.disabled = false;
+            launchBtn.style.background = "linear-gradient(135deg, #2ec4b6 0%, #20a497 100%)";
+            launchBtn.onclick = openPrinterDoor;
+
+            statusHint.textContent = "Touche la porte vitrée de l'imprimante (ou la notification) !";
+            notif.classList.add('show');
+        }
+
+        function openPrinterDoor() {
+            if (printState !== 'ready') return;
+            printState = 'door_opening';
+
+            const door = document.getElementById('printerDoor');
+            const notif = document.getElementById('topNotification');
+            const objectMask = document.getElementById('objectMask');
+            const emergingPiece = document.getElementById('emergingMysteryPiece');
+            const stageContainer = document.getElementById('stageContainer');
+            const overlay = document.getElementById('epicOverlay');
+
+            door.classList.remove('unlockable');
+            door.classList.add('opened');
+            notif.classList.remove('show');
+            objectMask.classList.add('extracted');
+
+            initPreview3D();
+
+            setTimeout(() => { emergingPiece.classList.add('emerging-anim'); }, 220);
+            setTimeout(() => { stageContainer.classList.add('faded-out'); }, 900);
+            setTimeout(() => {
+                emergingPiece.style.opacity = '0';
+                overlay.classList.add('active');
+                printState = 'opened';
+            }, 1650);
+        }
+
+        function handleObjectTap() {
+            if (!objectRevealed) {
+                objectRevealed = true;
+                const overlay = document.getElementById('epicOverlay');
+                const flash = document.getElementById('goldenFlash');
+                const subtext = document.getElementById('revealSubtext');
+                const ctaPill = document.getElementById('inspectCtaPill');
+                const claimBottomBar = document.getElementById('claimBottomBar');
+
+                overlay.classList.add('revealed');
+                flash.classList.add('bang');
+                burstGoldenCelebration();
+
+                subtext.textContent = "Ton rangement maquillage en 3D est prêt !";
+                setTimeout(() => {
+                    ctaPill.classList.add('visible');
+                    claimBottomBar.classList.add('visible');
+                }, 700);
+            } else {
+                openFull3DInspector();
+            }
+        }
+
+        async function sendRecapPhotoToTim() {
+            const feedback = document.getElementById('recapFeedback');
+            const dataUrl = buildRecapCanvasDataUrl();
+            try {
+                const res = await fetch(dataUrl);
+                const blob = await res.blob();
+                const file = new File([blob], 'case-3-rangement-maquillage.png', { type: 'image/png' });
+
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        title: 'Case n°3 • Rangement Maquillage',
+                        text: 'Voici le récapitulatif de ma case n°3 (Rangement Maquillage) !',
+                        files: [file]
+                    });
+                    feedback.textContent = "Récapitulatif prêt à être envoyé à Tim ! 📤";
+                } else {
+                    const link = document.createElement('a');
+                    link.href = dataUrl;
+                    link.download = 'case-3-rangement-maquillage.png';
+                    link.click();
+                    feedback.textContent = "Photo récapitulative générée — tu peux l'envoyer à Tim ! 📤";
+                }
+            } catch (err) {
+                feedback.textContent = "Envoi annulé ou non supporté sur ce navigateur.";
+            }
+        }
+
+        function keepRecapPhoto() {
+            const feedback = document.getElementById('recapFeedback');
+            const dataUrl = buildRecapCanvasDataUrl();
+            const link = document.createElement('a');
+            link.href = dataUrl;
+            link.download = 'case-3-rangement-maquillage.png';
+            link.click();
+            feedback.textContent = "Photo récapitulative enregistrée dans tes fichiers ! 💾";
+        }
+
+        function closeReveal() {
+            document.getElementById('epicOverlay').classList.remove('active');
+            document.getElementById('stageContainer').classList.remove('faded-out');
+        }
+
+        function burstGoldenCelebration() {
+            const emojis = ['✨', '💛', '⭐', '🌟', '💄', '👑'];
+            const cx = window.innerWidth / 2;
+            const cy = window.innerHeight / 2 - 45;
+
+            for (let i = 0; i < 32; i++) {
+                const p = document.createElement('div');
+                p.className = 'spark-particle';
+                p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                p.style.left = `${cx}px`;
+                p.style.top = `${cy}px`;
+
+                const angle = Math.random() * Math.PI * 2;
+                const dist = 85 + Math.random() * 175;
+                p.style.setProperty('--tx', Math.cos(angle) * dist + 'px');
+                p.style.setProperty('--ty', Math.sin(angle) * dist + 'px');
+                p.style.setProperty('--rot', (Math.random() - 0.5) * 520 + 'deg');
+
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 1250);
+            }
+        }
+    </script>
+</body>
+</html>
